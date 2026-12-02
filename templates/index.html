@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TerraWatch | Building Change Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">T</span><span>TerraWatch<small>GEOSPATIAL CHANGE INTELLIGENCE</small></span></a>
+  <span class="top-tag"><i></i> IMAGE ANALYSIS WORKSPACE</span>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div class="eyebrow">REMOTE SENSING • COMPUTER VISION</div>
+    <h1>See what changed.<br><em>Understand where.</em></h1>
+    <p>Compare two aerial or satellite images of the same area and highlight regions with visible changes.</p>
+  </section>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category, message in messages %}<div class="alert">{{ message }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <section class="workspace">
+    <div class="section-head"><div><span class="step">01</span><h2>Upload image pair</h2></div><span class="hint">PNG · JPG · TIFF</span></div>
+    <form method="POST" enctype="multipart/form-data" id="analyze-form">
+      <div class="upload-grid">
+        <label class="upload-card" for="before_image">
+          <span class="upload-icon">↥</span><b>Before image</b><small>Earlier capture / baseline</small>
+          <span class="file-name" id="before-name">Choose image</span>
+          <input type="file" id="before_image" name="before_image" accept=".png,.jpg,.jpeg,.tif,.tiff" required>
+        </label>
+        <label class="upload-card" for="after_image">
+          <span class="upload-icon">↥</span><b>After image</b><small>Recent capture / comparison</small>
+          <span class="file-name" id="after-name">Choose image</span>
+          <input type="file" id="after_image" name="after_image" accept=".png,.jpg,.jpeg,.tif,.tiff" required>
+        </label>
+      </div>
+      <div class="form-bottom"><p>For best results, use images of the same location, similar scale and similar lighting.</p><button type="submit">Analyze changes <span>→</span></button></div>
+    </form>
+  </section>
+
+  {% if result %}
+  <section class="results">
+    <div class="section-head"><div><span class="step">02</span><h2>Analysis summary</h2></div><span class="hint">Completed {{ result.created_at }}</span></div>
+    <div class="metrics">
+      <article><small>Changed image area</small><strong>{{ result.changed_percent }}<sup>%</sup></strong><span>Pixel difference estimate</span></article>
+      <article><small>Detected regions</small><strong>{{ result.regions }}</strong><span>Significant visual regions</span></article>
+      <article><small>Image dimensions</small><strong>{{ result.width }} × {{ result.height }}</strong><span>Pixels (width × height)</span></article>
+    </div>
+    <div class="image-grid">
+      <figure><img src="{{ result.images.before }}"><figcaption>Before image</figcaption></figure>
+      <figure><img src="{{ result.images.after }}"><figcaption>After image</figcaption></figure>
+      <figure><img src="{{ result.images.mask }}"><figcaption>Difference mask</figcaption></figure>
+      <figure><img src="{{ result.images.annotated }}"><figcaption>Detected change regions</figcaption></figure>
+      <figure class="wide"><img src="{{ result.images.overlay }}"><figcaption>Image overlay</figcaption></figure>
+    </div>
+    <div class="disclaimer">Detection highlights visual differences, not confirmed building construction. Shadows, seasonal changes, camera angle and image registration can create false positives.</div>
+    <h3 class="table-title">Detected regions</h3>
+    <div class="table-wrap"><table><thead><tr><th>Region</th><th>X</th><th>Y</th><th>Width</th><th>Height</th><th>Area (px)</th></tr></thead><tbody>
+    {% for item in result.changes %}<tr><td>Change {{ item.id }}</td><td>{{ item.x }}</td><td>{{ item.y }}</td><td>{{ item.width }}</td><td>{{ item.height }}</td><td>{{ item.area_px }}</td></tr>{% else %}<tr><td colspan="6">No significant regions found.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% endif %}
+  <footer><span>TerraWatch · Building Change Detection</span><span>Python · OpenCV · Flask</span></footer>
+</main>
+<script>
+  for (const id of ["before_image", "after_image"]) {
+    document.getElementById(id).addEventListener("change", e => {
+      document.getElementById(id.replace("_image", "-name")).textContent =
+        e.target.files[0] ? e.target.files[0].name : "Choose image";
+    });
+  }
+</script>
+</body></html>
